@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Book {
+  id                    String        @id @default(cuid())
+  title                 String
+  author                String?
+  parsedText            String?       @db.Text
+  parsedTextCompression String        @default("plain")
+  parsedTextCharCount   Int?
+  status                String        @default("ACTIVE")
+  coverTone             String?
+  defaultInsight        String?       @db.Text
+  premise               String?       @db.Text
+  excerpt               String?       @db.Text
+  sourceType            String        @default("mock")
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+  messages              ChatMessage[]
+  insightCards          InsightCard[]
+  chunks                BookChunk[]
+}
+
+model BookChunk {
+  id        String   @id @default(cuid())
+  bookId    String
+  chunkIndex Int
+  title     String?
+  content   String   @db.Text
+  charCount Int
+  createdAt DateTime @default(now())
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@index([bookId, chunkIndex])
+  @@unique([bookId, chunkIndex])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  bookId    String
+  role      String
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@index([bookId, createdAt])
+}
+
+model InsightCard {
+  id          String   @id @default(cuid())
+  bookId      String
+  summary     String   @db.Text
+  userQuote   String?  @db.Text
+  roundNumber Int?
+  createdAt   DateTime @default(now())
+  book        Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@index([bookId, createdAt])
+  @@unique([bookId, roundNumber])
+}
